@@ -88,7 +88,10 @@ jobs:
           archive="tmxr-$TMXR_VERSION-${{ matrix.target }}.${{ matrix.archive }}"
           gh release download "$TMXR_VERSION" -R kryptic-sh/tmxr -p "$archive" -D "$dir"
           if [ "${{ matrix.archive }}" = zip ]; then
-            unzip -q "$dir/$archive" -d "$dir"
+            # Git Bash on the Windows image has no unzip and its tar is GNU
+            # tar, which cannot read zip; Windows' own bsdtar can.
+            "$(cygpath -u "$SYSTEMROOT")/System32/tar.exe" -xf "$dir/$archive" -C "$dir"
+            test -f "$dir/tmxr.exe"
           else
             tar -xzf "$dir/$archive" -C "$dir"
           fi
