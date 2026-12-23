@@ -1,7 +1,5 @@
 # Backlog
 
-Nothing open.
-
 ## Scope PR CI runs to the jobs a change needs (asked by the owner, 2026-11-28)
 
 A pull request runs every CI job, whatever files it touches. Run only the jobs
@@ -21,3 +19,23 @@ whose inputs changed, judged from the PR's changed files. Not started.
   silently, and since a job skipped by `if:` reports as skipped, required checks
   and any release job's `needs` must tolerate it; one summary job to require is
   the usual answer.
+
+## Write a refactor plan: file sizes, seams and names (asked by the owner, 2026-12-23)
+
+No file is near the limits under "File size" in [AGENTS.md](../AGENTS.md), so no
+split is pending. What is left is a check of names and responsibilities against
+"Finding a seam" and "Naming" there. Not started.
+
+- **Scope:** `lua/tmxr-navigator/init.lua`, `plugin/tmxr-navigator.lua`,
+  `tests/run.lua` and `tests/integration.sh`.
+- **Leave alone:** names fixed by Neovim or taken from vim-tmux-navigator.
+- **Result:** a plan of the changes worth making, or this entry deleted if there
+  are none.
+
+## `setup` ignores `vim.g.tmxr_navigator_no_mappings`
+
+Only `plugin/tmxr-navigator.lua` reads the variable, passing it into its own
+`setup` call. A later `setup(opts)` without `no_mappings` starts from `defaults`
+in `lua/tmxr-navigator/init.lua` and maps the keys anyway, against the README,
+which says the variable leaves the mappings out. Found by reading the code, not
+run. Not fixed.
