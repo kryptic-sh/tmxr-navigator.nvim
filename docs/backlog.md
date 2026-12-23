@@ -20,18 +20,6 @@ whose inputs changed, judged from the PR's changed files. Not started.
   and any release job's `needs` must tolerate it; one summary job to require is
   the usual answer.
 
-## Write a refactor plan: file sizes, seams and names (asked by the owner, 2026-12-23)
-
-No file is near the limits under "File size" in [AGENTS.md](../AGENTS.md), so no
-split is pending. What is left is a check of names and responsibilities against
-"Finding a seam" and "Naming" there. Not started.
-
-- **Scope:** `lua/tmxr-navigator/init.lua`, `plugin/tmxr-navigator.lua`,
-  `tests/run.lua` and `tests/integration.sh`.
-- **Leave alone:** names fixed by Neovim or taken from vim-tmux-navigator.
-- **Result:** a plan of the changes worth making, or this entry deleted if there
-  are none.
-
 ## `setup` ignores `vim.g.tmxr_navigator_no_mappings`
 
 Only `plugin/tmxr-navigator.lua` reads the variable, passing it into its own
@@ -39,3 +27,43 @@ Only `plugin/tmxr-navigator.lua` reads the variable, passing it into its own
 in `lua/tmxr-navigator/init.lua` and maps the keys anyway, against the README,
 which says the variable leaves the mappings out. Found by reading the code, not
 run. Not fixed.
+
+## `C-\` back to tmxr skips `disable_when_zoomed` and `preserve_zoom`
+
+The `dir == "p"` branch of `navigate` runs `select-pane -l` without reading
+either option, so it can leave a zoomed window with `disable_when_zoomed` on,
+and it sends no `-Z` with `preserve_zoom` on. vim-tmux-navigator
+(`s:TmuxAwareNavigate`) applies both to "previous" too. One path for leaving
+nvim would fix it. Found by reading the code, not run. Not fixed.
+
+## `setup({ no_mappings = true })` deletes mappings without checking them
+
+`setup` calls `vim.keymap.del` on every key in `M.keys` once it has mapped them.
+A key the user has since remapped loses the user's mapping. A key the user has
+since deleted makes `setup` raise "E31: No such mapping" (that `vim.keymap.del`
+does so was checked in nvim; the plugin path was not run). The likeliest case is
+a mapping made before the plugin loaded: the `setup` call in `plugin/`
+overwrites it, and a later `setup({ no_mappings = true })` deletes the key.
+Checking who owns the mapping at delete time would not catch that, since by then
+it is the plugin's. Not fixed.
+
+## A failed write is silent under `save_on_switch`
+
+`save` wraps `:update` and `:wall` in `pcall` and drops every error, so a
+read-only or unwritable file is left unsaved with no message while the focus
+moves to tmxr. vim-tmux-navigator catches only E32 (`update`) and E141 (`wall`),
+the "no file name" errors, and stays in the editor on any other error. Whether
+to do the same is to be decided. Found by reading the code, not run. Not fixed.
+
+## `C-\` still goes to tmxr after a window change made without the plugin
+
+Outside tests, only `navigate` clears `tmxr_was_last`. After coming back from a
+tmxr pane and changing nvim windows with `C-w` or the mouse, `C-\` goes to tmxr
+rather than to nvim's previous window. vim-tmux-navigator clears its flag on
+`WinEnter`. Found by reading the code, not run. Not fixed.
+
+## Settled
+
+- No refactor plan (2026-12-23): `lua/`, `plugin/` and `tests/` have one
+  responsibility per file, no long function, and names that follow Neovim,
+  vim-tmux-navigator or "Naming" in [AGENTS.md](../AGENTS.md).
